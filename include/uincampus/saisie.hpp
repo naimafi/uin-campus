@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <string>
@@ -6,6 +7,8 @@
 namespace uin
 {
     std::string lireTexte(std::string_view invitation);
+
+    std::string lireTexteNonVide(std::string_view invitation);
 
     int lireEntier(
         std::string_view invitation,

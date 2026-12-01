@@ -53,6 +53,9 @@ add_library(uincampus_core
     src/saisie.cpp
     src/statistiques.cpp
     src/calculs.cpp
+    src/note.cpp
+    src/ue.cpp
+    src/etudiant.cpp
 )
 
 target_include_directories(uincampus_core

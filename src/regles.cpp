@@ -1,3 +1,4 @@
+
 #include "uincampus/regles.hpp"
 
 namespace uin
@@ -47,5 +48,10 @@ namespace uin
         }
 
         return "Inconnue";
+    }
+
+    bool estNoteValide(double valeur)
+    {
+        return valeur >= noteMin && valeur <= noteMax;
     }
 }

@@ -1,3 +1,4 @@
+
 #include "uincampus/saisie.hpp"
 #include "uincampus/regles.hpp"
 
@@ -7,7 +8,6 @@
 #include <algorithm>
 #include <stdexcept>
 #include <cmath>
-
 
 namespace uin
 {
@@ -31,6 +31,30 @@ namespace uin
 
             std::cout << "La saisie ne peut pas etre vide.\n";
         }
+    }
+
+    std::string lireTexteNonVide(std::string_view invitation)
+    {
+        std::string ligne;
+
+        while (std::cin)
+        {
+            std::cout << invitation;
+
+            if (!std::getline(std::cin, ligne))
+            {
+                return {};
+            }
+
+            if (ligne.find_first_not_of(" \t") != std::string::npos)
+            {
+                return ligne;
+            }
+
+            std::cout << "Ce champ est obligatoire.\n";
+        }
+
+        return {};
     }
 
     int lireEntier(
@@ -93,8 +117,7 @@ namespace uin
 
             if (flux >> note && !(flux >> reste)
                 && std::isfinite(note)
-                && note >= noteMin
-                && note <= noteMax)
+                && estNoteValide(note))
             {
                 return note;
             }

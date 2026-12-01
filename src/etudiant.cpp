@@ -1,0 +1,115 @@
+
+#include "uincampus/etudiant.hpp"
+
+#include <cassert>
+#include <format>
+#include <stdexcept>
+#include <utility>
+
+namespace uin
+{
+    // Constructeur principal.
+    Etudiant::Etudiant(Identite identite)
+        : identite_{std::move(identite)}
+    {
+        if (identite_.matricule.empty())
+        {
+            throw std::invalid_argument(
+                "Etudiant : le matricule est obligatoire"
+            );
+        }
+
+        if (identite_.nom.empty() || identite_.prenom.empty())
+        {
+            throw std::invalid_argument(std::format(
+                "Etudiant {} : le nom et le prenom sont obligatoires",
+                identite_.matricule
+            ));
+        }
+    }
+
+    // Constructeur deleguant a liste.
+    Etudiant::Etudiant(
+        Identite identite,
+        std::initializer_list<ResultatUE> resultats
+    )
+        : Etudiant(std::move(identite))
+    {
+        for (const auto& [ue, note] : resultats)
+        {
+            enregistrerResultat(ue, note);
+        }
+    }
+
+    std::string Etudiant::nomComplet() const
+    {
+        return std::format(
+            "{} {}", identite_.prenom, identite_.nom
+        );
+    }
+
+    void Etudiant::enregistrerResultat(const UE& ue, Note note)
+    {
+        for (ResultatUE& resultat : resultats_)
+        {
+            if (resultat.ue.code() == ue.code())
+            {
+                resultat.note = note;
+                return;
+            }
+        }
+
+        resultats_.push_back(
+            ResultatUE{.ue = ue, .note = note}
+        );
+    }
+
+    double Etudiant::moyenne() const
+    {
+        assert(aDesResultats() &&
+               "Etudiant::moyenne() : aucun resultat");
+
+        double sommePonderee{0.0};
+        double sommeCoefficients{0.0};
+
+        for (const auto& [ue, note] : resultats_)
+        {
+            sommePonderee += note.valeur() * ue.coefficient();
+            sommeCoefficients += ue.coefficient();
+        }
+
+        return sommePonderee / sommeCoefficients;
+    }
+
+    int Etudiant::creditsObtenus() const
+    {
+        int total{0};
+
+        for (const auto& [ue, note] : resultats_)
+        {
+            if (note.estValidante())
+            {
+                total += ue.credits();
+            }
+        }
+
+        return total;
+    }
+
+    int Etudiant::creditsInscrits() const
+    {
+        int total{0};
+
+        for (const auto& resultat : resultats_)
+        {
+            total += resultat.ue.credits();
+        }
+
+        return total;
+    }
+
+    Mention Etudiant::mention() const
+    {
+        return mentionPour(moyenne());
+    }
+}

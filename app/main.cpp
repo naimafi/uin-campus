@@ -1,273 +1,139 @@
 
-#include "uincampus/calculs.hpp"
-#include "uincampus/regles.hpp"
-#include "uincampus/saisie.hpp"
-#include "uincampus/statistiques.hpp"
+#include "uincampus/uincampus.hpp"
 
-#include <algorithm>
-#include <cstddef>
+#include <cstdlib>
 #include <exception>
-#include <iomanip>
+#include <format>
 #include <iostream>
-#include <span>
+#include <string>
+#include <utility>
 
 namespace
 {
-    enum class Ordre
+    void afficherReleve(const uin::Etudiant& etudiant)
     {
-        Croissant,
-        Decroissant
-    };
+        std::cout << std::format("\n{:=<72}\n", "");
 
-    void afficherNotes(const uin::TableauDynamique& notes)
-    {
-        if (notes.taille == 0)
-        {
-            std::cout << "\nAucune note enregistree.\n";
-            return;
-        }
-
-        std::cout << "\n===== LISTE DES NOTES =====\n";
-
-        for (std::size_t i = 0; i < notes.taille; ++i)
-        {
-            std::cout << i + 1 << ". "
-                      << std::fixed << std::setprecision(2)
-                      << notes.donnees[i] << "/20\n";
-        }
-    }
-
-    void ajouterNote(uin::TableauDynamique& notes)
-    {
-        const double note = uin::lireNote("Note a ajouter : ");
-
-        uin::ajouter(notes, note);
-
-        std::cout << "\nNote ajoutee avec succes.\n";
-        std::cout << "Taille actuelle : " << notes.taille << '\n';
-        std::cout << "Capacite actuelle : " << notes.capacite << '\n';
-
-        afficherNotes(notes);
-    }
-
-    void modifierNote(uin::TableauDynamique& notes)
-    {
-        if (notes.taille == 0)
-        {
-            std::cout << "\nAucune note a modifier.\n";
-            return;
-        }
-
-        afficherNotes(notes);
-
-        const int rang = uin::lireEntier(
-            "Numero de la note a modifier : ",
-            1,
-            static_cast<int>(notes.taille)
+        std::cout << std::format(
+            "Releve de notes - {} ({})\n",
+            etudiant.nomComplet(),
+            etudiant.matricule()
         );
 
-        const double nouvelleNote =
-            uin::lireNote("Nouvelle valeur : ");
+        std::cout << std::format("{:=<72}\n", "");
 
-        uin::element(
-            notes,
-            static_cast<std::size_t>(rang - 1)
-        ) = nouvelleNote;
-
-        std::cout << "Note modifiee avec succes.\n";
-    }
-
-    void supprimerNote(uin::TableauDynamique& notes)
-    {
-        if (notes.taille == 0)
-        {
-            std::cout << "\nAucune note a supprimer.\n";
-            return;
-        }
-
-        afficherNotes(notes);
-
-        const int rang = uin::lireEntier(
-            "Numero de la note a supprimer : ",
-            1,
-            static_cast<int>(notes.taille)
+        std::cout << std::format(
+            "{:<8} {:<30} {:>5} {:>8} {:>6} {}\n",
+            "Code", "Intitule", "Coef",
+            "Credits", "Note", "Statut"
         );
 
-        const std::size_t indice =
-            static_cast<std::size_t>(rang - 1);
+        std::cout << std::format("{:-<72}\n", "");
 
-        for (std::size_t i = indice; i + 1 < notes.taille; ++i)
+        for (const auto& [ue, note] : etudiant.resultats())
         {
-            uin::element(notes, i) = uin::element(notes, i + 1);
-        }
-
-        --notes.taille;
-
-        std::cout << "Note supprimee avec succes.\n";
-        std::cout << "Taille actuelle : " << notes.taille << '\n';
-        std::cout << "Capacite actuelle : " << notes.capacite << '\n';
-    }
-
-    void trierNotes(uin::TableauDynamique& notes, Ordre ordre)
-    {
-        std::span<double> valeurs{
-            notes.donnees,
-            notes.taille
-        };
-
-        if (ordre == Ordre::Croissant)
-        {
-            std::sort(valeurs.begin(), valeurs.end());
-        }
-        else
-        {
-            std::sort(
-                valeurs.begin(),
-                valeurs.end(),
-                [](double a, double b)
-                {
-                    return a > b;
-                }
+            std::cout << std::format(
+                "{:<8} {:<30} {:>5} {:>8} {:>6.2f} {}\n",
+                ue.code(),
+                ue.intitule(),
+                ue.coefficient(),
+                ue.credits(),
+                note.valeur(),
+                note.estValidante() ? "Validee" : "Non validee"
             );
         }
 
-        std::cout << "Notes triees avec succes.\n";
+        std::cout << std::format("{:-<72}\n", "");
+
+        if (etudiant.aDesResultats())
+        {
+            std::cout << std::format(
+                "Moyenne : {:.2f}   Credits : {} / {}   Mention : {}\n",
+                etudiant.moyenne(),
+                etudiant.creditsObtenus(),
+                etudiant.creditsInscrits(),
+                uin::libelle(etudiant.mention())
+            );
+        }
     }
 
-    void appliquerBonus(uin::TableauDynamique& notes, double bonus)
+    [[nodiscard]] uin::UE saisirUE(int numero)
     {
-        for (std::size_t i = 0; i < notes.taille; ++i)
+        std::cout << std::format("\nUE {}\n", numero);
+
+        std::string code =
+            uin::lireTexteNonVide(" Code : ");
+
+        std::string intitule =
+            uin::lireTexteNonVide(" Intitule : ");
+
+        const int credits =
+            uin::lireEntier(" Credits (1 a 30) : ", 1, 30);
+
+        const int coefficient =
+            uin::lireEntier(
+                " Coefficient (1 a 10, 0 = egal aux credits) : ",
+                0,
+                10
+            );
+
+        if (coefficient == 0)
         {
-            uin::element(notes, i) =
-                std::clamp(uin::element(notes, i) + bonus, 0.0, 20.0);
+            return uin::UE{
+                std::move(code),
+                std::move(intitule),
+                credits
+            };
         }
 
-        std::cout << "Bonus applique avec succes.\n";
-    }
-
-    void afficherMenu()
-    {
-        std::cout << "\n========== CARNET DE NOTES ==========\n";
-        std::cout << "1. Ajouter une note\n";
-        std::cout << "2. Afficher les notes\n";
-        std::cout << "3. Modifier une note\n";
-        std::cout << "4. Supprimer une note\n";
-        std::cout << "5. Trier les notes\n";
-        std::cout << "6. Afficher les statistiques\n";
-        std::cout << "7. Appliquer un bonus\n";
-        std::cout << "0. Quitter\n";
+        return uin::UE{
+            std::move(code),
+            std::move(intitule),
+            credits,
+            static_cast<double>(coefficient)
+        };
     }
 }
 
 int main()
 {
-    uin::TableauDynamique notes;
-
     try
     {
-        int choix{};
+        std::cout << std::format(
+            "UIN-Campus {} - Releve d'un etudiant\n\n",
+            uin::version()
+        );
 
-        do
+        // Construction avec des initialiseurs designes.
+        uin::Etudiant etudiant{{
+            .matricule = uin::lireTexteNonVide("Matricule : "),
+            .nom = uin::lireTexteNonVide("Nom : "),
+            .prenom = uin::lireTexteNonVide("Prenom : ")
+        }};
+
+        const int nbUE =
+            uin::lireEntier("Nombre d'UE (1 a 30) : ", 1, 30);
+
+        for (int i{1}; i <= nbUE; ++i)
         {
-            afficherMenu();
+            const uin::UE ue = saisirUE(i);
 
-            choix = uin::lireEntier("Votre choix : ", 0, 7);
+            etudiant.enregistrerResultat(
+                ue,
+                uin::Note{uin::lireNote(" Note : ")}
+            );
+        }
 
-            switch (choix)
-            {
-                case 1:
-                    ajouterNote(notes);
-                    break;
-
-                case 2:
-                    afficherNotes(notes);
-                    break;
-
-                case 3:
-                    modifierNote(notes);
-                    break;
-
-                case 4:
-                    supprimerNote(notes);
-                    break;
-
-                case 5:
-                {
-                    if (notes.taille == 0)
-                    {
-                        std::cout << "Aucune note a trier.\n";
-                        break;
-                    }
-
-                    std::cout << "\n1. Croissant\n";
-                    std::cout << "2. Decroissant\n";
-
-                    const int sens = uin::lireEntier(
-                        "Choisir le sens : ",
-                        1,
-                        2
-                    );
-
-                    trierNotes(
-                        notes,
-                        sens == 1
-                            ? Ordre::Croissant
-                            : Ordre::Decroissant
-                    );
-
-                    break;
-                }
-
-                case 6:
-                {
-                    if (notes.taille == 0)
-                    {
-                        std::cout << "Aucune note disponible.\n";
-                        break;
-                    }
-
-                    const auto resultats =
-                        uin::calculerStatistiques(uin::vue(notes));
-
-                    uin::afficherStatistiques(
-                        "Carnet de notes",
-                        resultats,
-                        static_cast<int>(notes.taille)
-                    );
-
-                    break;
-                }
-
-                case 7:
-                {
-                    if (notes.taille == 0)
-                    {
-                        std::cout << "Aucune note pour appliquer un bonus.\n";
-                        break;
-                    }
-
-                    const double bonus =
-                        uin::lireNote("Bonus a appliquer : ");
-
-                    appliquerBonus(notes, bonus);
-                    break;
-                }
-
-                case 0:
-                    std::cout << "\nFermeture du carnet de notes.\n";
-                    break;
-            }
-
-        } while (choix != 0);
+        afficherReleve(etudiant);
     }
-    catch (const std::exception& erreur)
+    catch (const std::exception& e)
     {
-        std::cerr << "\nErreur : " << erreur.what() << '\n';
-        uin::liberer(notes);
-        return 1;
+        std::cerr << std::format(
+            "Erreur : {}\n", e.what()
+        );
+
+        return EXIT_FAILURE;
     }
 
-    uin::liberer(notes);
-
-    return 0;
+    return EXIT_SUCCESS;
 }

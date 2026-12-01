@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <cstddef>
@@ -8,6 +9,9 @@ namespace uin
     constexpr double noteMin = 0.0;
     constexpr double noteMax = 20.0;
     constexpr double seuilAdmission = 10.0;
+
+    // Seuil nécessaire pour valider une UE.
+    constexpr double seuilValidation = seuilAdmission;
 
     constexpr std::size_t nbMentions = 5;
 
@@ -23,4 +27,6 @@ namespace uin
     Mention mentionPour(double moyenne);
 
     std::string_view libelle(Mention mention);
+
+    bool estNoteValide(double valeur);
 }
