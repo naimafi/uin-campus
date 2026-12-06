@@ -2,7 +2,6 @@
 #include "uincampus/etudiant.hpp"
 
 #include <cassert>
-#include <format>
 #include <stdexcept>
 #include <utility>
 
@@ -10,25 +9,23 @@ namespace uin
 {
     // Constructeur principal.
     Etudiant::Etudiant(Identite identite)
-        : identite_{std::move(identite)}
+        : Personne{
+            EtatCivil{
+                .nom = std::move(identite.nom),
+                .prenom = std::move(identite.prenom)
+            }
+        },
+          matricule_{std::move(identite.matricule)}
     {
-        if (identite_.matricule.empty())
+        if (matricule_.empty())
         {
             throw std::invalid_argument(
                 "Etudiant : le matricule est obligatoire"
             );
         }
-
-        if (identite_.nom.empty() || identite_.prenom.empty())
-        {
-            throw std::invalid_argument(std::format(
-                "Etudiant {} : le nom et le prenom sont obligatoires",
-                identite_.matricule
-            ));
-        }
     }
 
-    // Constructeur deleguant a liste.
+    // Constructeur deleguant.
     Etudiant::Etudiant(
         Identite identite,
         std::initializer_list<ResultatUE> resultats
@@ -41,14 +38,10 @@ namespace uin
         }
     }
 
-    std::string Etudiant::nomComplet() const
-    {
-        return std::format(
-            "{} {}", identite_.prenom, identite_.nom
-        );
-    }
-
-    void Etudiant::enregistrerResultat(const UE& ue, Note note)
+    void Etudiant::enregistrerResultat(
+        const UE& ue,
+        Note note
+    )
     {
         for (ResultatUE& resultat : resultats_)
         {

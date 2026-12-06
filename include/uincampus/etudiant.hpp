@@ -4,15 +4,15 @@
 #include "uincampus/note.hpp"
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
+#include "uincampus/personne.hpp"
 
 #include <initializer_list>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace uin
 {
-    /// Identite civile d'un etudiant.
-    /// Agregat a initialiser avec des initialiseurs designes.
     struct Identite
     {
         std::string matricule;
@@ -20,42 +20,31 @@ namespace uin
         std::string prenom;
     };
 
-    /// Note obtenue par un etudiant dans une UE.
     struct ResultatUE
     {
         UE ue;
         Note note;
     };
 
-    /// Etudiant inscrit a l'UIN.
-    class Etudiant
+    class Etudiant : public Personne
     {
     public:
-        /// Constructeur a partir d'une identite.
         explicit Etudiant(Identite identite);
 
-        /// Constructeur a partir d'une identite et de premiers resultats.
         Etudiant(
             Identite identite,
             std::initializer_list<ResultatUE> resultats
         );
 
+        [[nodiscard]] std::string_view statut() const override
+        {
+            return "Etudiant";
+        }
+
         [[nodiscard]] const std::string& matricule() const
         {
-            return identite_.matricule;
+            return matricule_;
         }
-
-        [[nodiscard]] const std::string& nom() const
-        {
-            return identite_.nom;
-        }
-
-        [[nodiscard]] const std::string& prenom() const
-        {
-            return identite_.prenom;
-        }
-
-        [[nodiscard]] std::string nomComplet() const;
 
         void enregistrerResultat(const UE& ue, Note note);
 
@@ -78,7 +67,7 @@ namespace uin
         [[nodiscard]] Mention mention() const;
 
     private:
-        Identite identite_;
+        std::string matricule_;
         std::vector<ResultatUE> resultats_;
     };
 }
